@@ -92,8 +92,10 @@ figcaption{font-size:13px;line-height:1.35;text-align:center;margin-top:5px;font
 article .fold{flex:none;align-self:auto;width:34px;height:34px;min-height:0;padding:0;margin:-3px -3px 0 -7px;border-radius:50%;background:none;color:var(--blue)}.top>div{flex:1}
 .fold svg,.tg svg{width:15px;height:15px;fill:currentColor;transition:transform .15s}[aria-expanded=true]>svg.tr{transform:rotate(90deg)}
 article.cov .fold{background:var(--bg)}
-#dock{position:fixed;z-index:30;right:12px;bottom:12px;width:min(430px,calc(100vw - 24px));background:var(--ink);color:var(--bg);border-radius:16px;overflow:hidden;box-shadow:0 8px 30px #0007}
-body:has(#ses:not([hidden])) #dock{bottom:98px}
+#dock{position:absolute;z-index:4;background:var(--ink);color:var(--bg);border-radius:16px;overflow:hidden;}
+body:has(#ses:not([hidden])) #dock{z-index:30}
+.playing .fig{max-width:300px}
+.slot{width:100%;flex:none}.grid:has(.playing){grid-auto-flow:dense}@media(min-width:561px){article.playing{grid-column:span 2}}
 #dock .vd{aspect-ratio:16/9;background:#000}#dock iframe,#dock #yt{width:100%;height:100%;border:0;display:block}
 #dock .ct{display:flex;align-items:center;gap:6px;padding:7px 9px}#dock p{flex:1;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dock button{min-height:40px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);font-size:13px;font-weight:700;padding:0 10px;display:inline-flex;align-items:center;gap:4px}
 /* 練習 */
@@ -258,15 +260,15 @@ ${F[o.id]?`<p class="cue">例：${esc(o.w.slice(0,2).map(w=>w[0]).join("、"))}<
 $("main").innerHTML=G.map(g=>`${g[0]==="t"?'<div class="w sub" id="sub"><h2>サブ：単語や文の中で変わる音</h2><p>母音と子音に慣れてから、必要な所だけ見る。</p></div>':""}<section id="${g[0]}"><div class="w"><div class="hd"><h2>${ic(GI[g[0]])}${g[1]}</h2><span class="cnt" data-g="${g[0]}"></span>${D.some(o=>o.g===g[0]&&F[o.id])?`<button class="tg" data-sec="1" aria-expanded="true"><svg class="tr" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2v12l9-6Z"/></svg><span>まとめてふせる</span></button>`:""}</div><p>${g[2]}</p><div class="grid">${D.filter(o=>o.g===g[0]).map(o=>card(o)).join("")}</div></div></section>`).join("");
 $("tabs").innerHTML=G.map(g=>`<a href="#${g[0]}" class="${MAIN.includes(g[0])?"mn":""}">${ic(GI[g[0]])}${g[1]}</a>`).join("");
 $("map").insertAdjacentHTML("beforeend",[["v-ee","iː","イー",13,17],["v-ih","ɪ","イ/エ",27,33],["v-eh","e","エ",32,55],["v-ae","æ","エァ",41,80],["v-schwa","ə","弱いア",51,53],["v-er","ər","アr",60,35],["v-uh","ʊ","ウ/オ",78,34],["v-oo","uː","ウー",88,17],["v-aw","ɔː","オー",87,59],["v-ah","ɑ","アー",76,80]].map(m=>`<a href="#${m[0]}" style="left:${m[3]}%;top:${m[4]}%"><b class="ipa">${m[1]}</b><small>${m[2]}</small></a>`).join(""));
-let weak=false,must=false,marks={},where="この端末に保存";
+let dock=()=>{},weak=false,must=false,marks={},where="この端末に保存";
 const touched=new Set(),chain={};let col=null;
 try{marks=JSON.parse(localStorage.getItem("oto-marks"))||{}}catch(e){}
 const text=Object.fromEntries(D.map(o=>[o.id,(o.s+o.n+o.k+o.h+(o.d||"")+(o.x||"")+o.w.flat().join(" ")+G.find(g=>g[0]===o.g)[1]).replace(/\*/g,"").toLowerCase()]));
 const arts=()=>[...document.querySelectorAll("article")];
 const filter=()=>{const raw=$("q").value.trim(),q=raw.toLowerCase();let n=0;$("back").hidden=!raw;const hit=look(raw);$("look").hidden=!hit;$("main").hidden=!!hit;document.querySelector(".tools").hidden=$("tabs").hidden=!!hit;document.querySelector("header").hidden=!!raw;
-if(hit){$("stat").textContent="";return}
+if(hit){$("stat").textContent="";dock();return}
 for(const o of D){const s=(!q||text[o.id].includes(q))&&(!weak||marks[o.id]==="ng")&&(!must||T1.includes(o.id));$(o.id).hidden=!s;n+=s}
-for(const g of G)$(g[0]).hidden=!D.some(o=>o.g===g[0]&&!$(o.id).hidden);$("sub").hidden=!D.some(o=>!MAIN.includes(o.g)&&!$(o.id).hidden);info(n);
+for(const g of G)$(g[0]).hidden=!D.some(o=>o.g===g[0]&&!$(o.id).hidden);$("sub").hidden=!D.some(o=>!MAIN.includes(o.g)&&!$(o.id).hidden);info(n);dock();
 if(/^[a-z' ’.,?!-]{2,}$/i.test(raw)&&dict!=="ok")$("stat").textContent=dict==="ng"?"発音辞書を読み込めませんでした。通信を確かめて、もう一度入力してください。":"発音辞書を読み込んでいます…";
 else if(raw&&!n&&/^[a-z' ’.,?!-]+$/i.test(raw))$("stat").textContent=`「${raw}」は発音辞書にありません。つづりを確かめてください。`};
 const info=n=>{const v=Object.entries(marks).filter(([k])=>text[k]).map(e=>e[1]),c=m=>v.filter(x=>x===m).length;$("stat").textContent=n?`${n}件｜覚えた ${c("ok")}・要復習 ${c("ng")}（${where}）`:weak&&!c("ng")?"要復習の印はまだありません。カードの「要復習」を押すと、ここに集まります。":"当てはまる音がありません。検索の言葉を変えてください。"};
@@ -370,10 +372,17 @@ if(INPAGE&&/^https?:$/.test(location.protocol)){let pl=null,ready=null,cur=null,
 const cards=[...new Set(D.map(o=>o.t).filter(t=>t!=null))],alls=[...new Set([...cards,...D.flatMap(o=>(o.c||[]).map(c=>c[1]))])];
 const endOf=(t,l)=>Math.min(3845,...l.filter(x=>x>t+5));
 const api=()=>ready||=new Promise((ok,ng)=>{self.onYouTubeIframeAPIReady=()=>{pl=new YT.Player("yt",{width:"100%",height:"100%",videoId:"nEpewJsEgUg",playerVars:{playsinline:1,rel:0,start:cur.s,end:cur.e,autoplay:1},events:{onReady:ok,onError:()=>{$("dt").textContent="ここでは再生できません。YouTubeで開いてください。"}}})};const c=document.createElement("script");c.src="https://www.youtube.com/iframe_api";c.onerror=()=>{ready=null;$("dt").textContent="YouTubeを読み込めませんでした。";ng()};document.head.append(c)});
-const go=()=>{$("dock").hidden=false;$("dt").textContent=`${cur.n}　${tm(cur.s)}〜${tm(cur.e)}`;const first=!ready;api().then(()=>{pl.setPlaybackRate(rate);if(first)pl.playVideo();else pl.loadVideoById({videoId:"nEpewJsEgUg",startSeconds:cur.s,endSeconds:cur.e})},()=>{})};
-document.addEventListener("click",e=>{const a=e.target.closest("a.play,a.clip");if(!a||e.metaKey||e.ctrlKey)return;e.preventDefault();const s=parseInt(new URL(a.href).searchParams.get("t")),o=D.find(o=>o.id===a.closest("article")?.dataset.id)||(ses&&ses.q[ses.i]),clip=a.classList.contains("clip");cur={s,e:endOf(s,clip?alls:cards),n:clip?a.textContent.replace(/ [\d:]+$/,""):o?.s||""};go()});
+let slot=null;
+// プレーヤーは1つだけ。DOM内で動かすと読み込み直しになるので、カード内の空き枠(slot)の上に重ねる
+const drop=()=>{pl?.stopVideo?.();$("dock").hidden=true;slot?.parentElement?.classList.remove("playing");slot?.remove();slot=null};
+dock=()=>{if(!slot)return;const w=slot.isConnected?slot.offsetWidth:0;if(!w)return drop();const h=Math.round(w*9/16)+56;if(slot.offsetHeight!==h)slot.style.height=h+"px";const b=slot.getBoundingClientRect(),d=$("dock").style;d.left=b.left+scrollX+"px";d.top=b.top+scrollY+"px";d.width=w+"px"};
+const open=a=>{const at=a.closest("article:not(#ses article)"),host=at||a.closest(".sq")||a.closest("article");if(slot?.parentElement!==host){slot?.parentElement?.classList.remove("playing");slot?.remove();slot=document.createElement("div");slot.className="slot";(host.querySelector(at?".top":".big")||host.firstElementChild).after(slot);if(at)host.classList.add("playing")}
+$("dock").hidden=false;dock();slot.scrollIntoView({block:"nearest"});dock()};
+const ro=new ResizeObserver(()=>dock());ro.observe(document.body);$("ses").addEventListener("scroll",()=>dock());addEventListener("resize",()=>dock());document.fonts?.ready.then(()=>dock());
+const go=()=>{$("dt").textContent=`${cur.n}　${tm(cur.s)}〜${tm(cur.e)}`;const first=!ready;api().then(()=>{pl.setPlaybackRate(rate);if(first)pl.playVideo();else pl.loadVideoById({videoId:"nEpewJsEgUg",startSeconds:cur.s,endSeconds:cur.e})},()=>{})};
+document.addEventListener("click",e=>{const a=e.target.closest("a.play,a.clip");if(!a||e.metaKey||e.ctrlKey)return;e.preventDefault();const s=parseInt(new URL(a.href).searchParams.get("t")),o=D.find(o=>o.id===a.closest("article")?.dataset.id)||(ses&&ses.q[ses.i]),clip=a.classList.contains("clip");cur={s,e:endOf(s,clip?alls:cards),n:clip?a.textContent.replace(/ [\d:]+$/,""):o?.s||""};open(a);go()});
 $("again").addEventListener("click",()=>cur&&go());$("spd").addEventListener("click",()=>{rate=rate===1?.75:rate===.75?.5:1;$("spd").textContent=rate+"倍";pl?.setPlaybackRate?.(rate)});
-$("dx").addEventListener("click",()=>{pl?.stopVideo?.();$("dock").hidden=true})}
+$("dx").addEventListener("click",drop)}
 // ---- 練習 ----
 let ses=null;
 const quiz=D.filter(o=>!["rhythm","into"].includes(o.g));
@@ -381,12 +390,12 @@ const pick=()=>{const m=o=>marks[o.id]||"",sh=a=>a.map(x=>[Math.random(),x]).sor
 const ng=sh(quiz.filter(o=>m(o)==="ng")),nw=[1,0].flatMap(mn=>[..."abc"].flatMap(k=>quiz.filter(o=>!m(o)&&+MAIN.includes(o.g)===mn&&tier(o.id)[0]===k))),ok=sh(quiz.filter(o=>m(o)==="ok"));
 return [...ng.slice(0,3),...nw,...ng.slice(3),...ok].slice(0,5)};
 const begin=()=>{ses={q:pick(),i:0,res:[],open:false};$("ses").hidden=false;document.body.style.overflow="hidden";step()};
-const quit=()=>{ses=null;$("ses").hidden=true;$("ses").innerHTML="";document.body.style.overflow="";paint();filter();$("play").focus()};
+const quit=()=>{ses=null;$("ses").hidden=true;$("ses").innerHTML="";dock();document.body.style.overflow="";paint();filter();$("play").focus()};
 const step=()=>{const {q,i,res,open}=ses,o=q[i],head=`<div class="sh">${q.map((_,k)=>`<i class="${res[k]||(k===i?"now":"")}"></i>`).join("")}<button data-s="quit">${ic("x")}閉じる</button></div>`;
 if(!o){const n=res.filter(x=>x==="ok").length,left=quiz.filter(o=>marks[o.id]!=="ok").length;
 $("ses").innerHTML=`<div class="sw">${head}<div class="sq done"><b>${n} / ${q.length}</b><p>${n===q.length?"全部言えました。":"「まだ」の音は、次の5枚で先に出ます。"}</p><div class="row">${q.map((o,k)=>`<span class="${res[k]} ipa">${esc(F[o.id]?o.s:o.w[0][0])}</span>`).join("")}</div><p>${streak()}日連続。${left?`覚える音は、あと${left}枚。`:"練習カードは全部「覚えた」になりました。"}</p></div><div class="sb"><button data-s="quit">${ic("check")}終わる</button><button class="pri" data-s="more">${ic("redo")}もう5枚</button></div></div>`}
 else{const f=F[o.id];$("ses").innerHTML=`<div class="sw">${head}<div class="sq">${`<p class="ask">${open?esc(o.s)+"　"+esc(o.n):f?"口の形を作って、声に出す":"つなげて読むと、どう聞こえる？"}</p><div class="big ${f&&!o.j?"ipa":f?"ph":"ph"}" ${f?"":'lang="en"'}>${esc(f?o.s:o.w[0][0])}</div>`}${open?card(o,"s-").replace(/(id="|url\(#)m(\d+)/g,"$1sm$2")+(o.t!=null?`<a class="play" href="${url(o.t)}" target="_blank" rel="noopener">動画 ${tm(o.t)}</a>`:""):f?`<p class="eg" lang="en">${esc(o.w.slice(0,2).map(w=>w[0]).join(" / "))}</p>`:""}</div><div class="sb">${open?`<button data-s="ng">${ic("flag")}まだ</button><button class="pri" data-s="ok">${ic("check")}言えた</button>`:`<button class="pri" data-s="open">${ic("eye")}答えを見る</button>`}</div></div>`}
-$("ses").scrollTop=0;$("ses").querySelector(".pri").focus({preventScroll:true})};
+$("ses").scrollTop=0;dock();$("ses").querySelector(".pri").focus({preventScroll:true})};
 const setMark=(i,v)=>{marks[i]=v;touched.add(i);keep();push(i)};
 $("ses").addEventListener("click",e=>{const v=e.target.closest("[data-s]")?.dataset.s;if(!v)return;
 if(v==="quit")return quit();if(v==="more")return begin();if(v==="open"){ses.open=true;return step()}
